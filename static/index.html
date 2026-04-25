@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Online SQL Engine</title>
+    <style>
+        :root {
+            --bg-color: #1e1e1e;
+            --panel-bg: #2d2d2d;
+            --text-color: #d4d4d4;
+            --border-color: #444;
+            --accent-color: #007acc;
+            --accent-hover: #005f9e;
+            --error-color: #f48771;
+            --success-color: #89d185;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        header {
+            background-color: var(--panel-bg);
+            padding: 10px 20px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 1.2rem;
+            font-weight: 500;
+        }
+
+        .main-container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .editor-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid var(--border-color);
+        }
+
+        .toolbar {
+            padding: 10px;
+            background-color: var(--panel-bg);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 6px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: background-color 0.2s;
+        }
+
+        button:hover {
+            background-color: var(--accent-hover);
+        }
+
+        #sql-input {
+            flex: 1;
+            background-color: var(--bg-color);
+            color: #9cdcfe;
+            border: none;
+            padding: 15px;
+            font-family: "Consolas", "Courier New", monospace;
+            font-size: 1rem;
+            resize: none;
+            outline: none;
+        }
+
+        .results-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background-color: var(--bg-color);
+        }
+
+        .results-header {
+            padding: 10px;
+            background-color: var(--panel-bg);
+            border-bottom: 1px solid var(--border-color);
+            font-size: 0.9rem;
+            color: #888;
+        }
+
+        .results-content {
+            flex: 1;
+            padding: 15px;
+            overflow: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 8px 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        th {
+            background-color: var(--panel-bg);
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+        }
+
+        tr:hover {
+            background-color: #333;
+        }
+
+        .message {
+            padding: 10px;
+            border-radius: 4px;
+            margin-bottom: 10px;
+        }
+
+        .error {
+            background-color: rgba(244, 135, 113, 0.1);
+            color: var(--error-color);
+            border: 1px solid var(--error-color);
+        }
+
+        .success {
+            background-color: rgba(137, 209, 133, 0.1);
+            color: var(--success-color);
+            border: 1px solid var(--success-color);
+        }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Online SQL Engine</h1>
+        <div>Database: <strong>default</strong></div>
+    </header>
+
+    <div class="main-container">
+        <div class="editor-section">
+            <div class="toolbar">
+                <button id="run-btn">Run Query (Ctrl+Enter)</button>
+            </div>
+            <textarea id="sql-input" spellcheck="false" placeholder="Enter your SQL query here...&#10;e.g., CREATE TABLE users (id INT, name VARCHAR);&#10;INSERT INTO users VALUES (1, 'Alice');&#10;SELECT * FROM users;"></textarea>
+        </div>
+
+        <div class="results-section">
+            <div class="results-header" id="results-meta">
+                Results will appear here
+            </div>
+            <div class="results-content" id="results-area">
+                <!-- Tables or messages will be rendered here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const sqlInput = document.getElementById('sql-input');
+        const runBtn = document.getElementById('run-btn');
+        const resultsArea = document.getElementById('results-area');
+        const resultsMeta = document.getElementById('results-meta');
+
+        async function runQuery() {
+            const query = sqlInput.value.trim();
+            if (!query) return;
+
+            resultsArea.innerHTML = 'Executing...';
+            resultsMeta.innerHTML = 'Running...';
+            runBtn.disabled = true;
+
+            try {
+                const response = await fetch('/query', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ query: query, database: 'default' })
+                });
+
+                const data = await response.json();
+                
+                resultsMeta.innerHTML = `Execution Time: ${data.execution_time_ms} ms`;
+
+                if (data.status === 'error') {
+                    resultsArea.innerHTML = `<div class="message error"><strong>Error:</strong> ${data.message}</div>`;
+                } else {
+                    let html = '';
+                    if (data.message) {
+                        html += `<div class="message success">${data.message}</div>`;
+                    }
+                    
+                    if (data.data && Array.isArray(data.data) && data.columns) {
+                        if (data.data.length === 0) {
+                            html += `<div>No rows returned.</div>`;
+                        } else {
+                            html += `<table><thead><tr>`;
+                            data.columns.forEach(col => {
+                                html += `<th>${col}</th>`;
+                            });
+                            html += `</tr></thead><tbody>`;
+                            
+                            data.data.forEach(row => {
+                                html += `<tr>`;
+                                data.columns.forEach(col => {
+                                    html += `<td>${row[col] !== undefined ? row[col] : 'NULL'}</td>`;
+                                });
+                                html += `</tr>`;
+                            });
+                            html += `</tbody></table>`;
+                            resultsMeta.innerHTML += ` | Rows: ${data.data.length}`;
+                        }
+                    }
+                    resultsArea.innerHTML = html;
+                }
+
+            } catch (err) {
+                resultsArea.innerHTML = `<div class="message error"><strong>Network Error:</strong> ${err.message}</div>`;
+                resultsMeta.innerHTML = 'Failed';
+            } finally {
+                runBtn.disabled = false;
+            }
+        }
+
+        runBtn.addEventListener('click', runQuery);
+
+        sqlInput.addEventListener('keydown', function(e) {
+            if (e.ctrlKey && e.key === 'Enter') {
+                runQuery();
+            }
+            // Basic tab support
+            if (e.key === 'Tab') {
+                e.preventDefault();
+                const start = this.selectionStart;
+                const end = this.selectionEnd;
+                this.value = this.value.substring(0, start) + "    " + this.value.substring(end);
+                this.selectionStart = this.selectionEnd = start + 4;
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+{
+  "schema": [
+    {
+      "name": "id",
+      "type": "INT"
+    },
+    {
+      "name": "name",
+      "type": "VARCHAR"
+    }
+  ],
+  "rows": [
+    {
+      "id": 2,
+      "name": "Bobby"
+    }
+  ]
+}

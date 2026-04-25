@@ -1,0 +1,30 @@
+{
+  "schema": [
+    {
+      "name": "id",
+      "type": "INT"
+    },
+    {
+      "name": "name",
+      "type": "VARCHAR"
+    }
+  ],
+  "rows": [
+    {
+      "id": 1,
+      "name": "anshuman"
+    },
+    {
+      "id": 2,
+      "name": "anmit"
+    },
+    {
+      "id": 3,
+      "name": "penkali"
+    },
+    {
+      "id": 4,
+      "name": "abhilipsa"
+    }
+  ]
+}
